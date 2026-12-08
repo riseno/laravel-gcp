@@ -2,10 +2,10 @@
 
 [Google Cloud client libraries for Rust](https://github.com/googleapis/google-cloud-rust) in [Laravel Rust](https://laravel.com/rust), the Google Cloud counterpart of [laravel-aws](https://github.com/riseno/laravel-aws). This crate packages the Google Cloud services an application calls most, and gives each one a client built from one shared set of credentials, read from the variables Google's own tools read: `laravel_gcp::storage().await?`. The credentials come from a key, a `gcloud` login or the metadata server, as Application Default Credentials find them, and each service can go to its own endpoint or its emulator.
 
-Requires Rust 1.99 or newer and `laravel-rust` 0.2.0. It isn't on crates.io yet, so add it from git, with a feature for each [service](#services) you call:
+Requires Rust 1.99 or newer and `laravel-rust` 0.2.0. Add it with a feature for each [service](#services) you call:
 
 ```toml
-laravel-gcp = { git = "https://github.com/riseno/laravel-gcp", features = ["storage", "pubsub"] }
+laravel-gcp = { version = "0.1", features = ["storage", "pubsub"] }
 ```
 
 Then register the provider in `src/app.rs`:
