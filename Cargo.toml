@@ -1,0 +1,79 @@
+[package]
+name = "laravel-gcp"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Google Cloud client libraries for Rust in Laravel Rust, configured from the application's environment."
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/riseno/laravel-gcp"
+keywords = ["laravel", "gcp", "google-cloud", "emulator"]
+categories = ["web-programming", "api-bindings"]
+publish = false
+# Git already leaves it out. This keeps it out when packaging outside git too.
+exclude = [".env"]
+
+# Each feature by name, not `all-features`, so that a new service is measured first: laravel-aws
+# ran out of docs.rs's 6 GiB with all its features. In gVisor with docs.rs's rustdoc, these nine
+# peak at 3.6 GiB.
+[package.metadata.docs.rs]
+features = ["aiplatform", "bigquery", "kms", "logging", "pubsub", "secretmanager", "storage", "tasks", "translation"]
+
+# One feature for each service this crate packages, named after its `google-cloud-*` crate
+# without the API version.
+[features]
+aiplatform = ["dep:google-cloud-aiplatform-v1"]
+bigquery = ["dep:google-cloud-bigquery-v2"]
+kms = ["dep:google-cloud-kms-v1"]
+logging = ["dep:google-cloud-logging-v2"]
+pubsub = ["dep:google-cloud-pubsub"]
+secretmanager = ["dep:google-cloud-secretmanager-v1"]
+storage = ["dep:google-cloud-storage"]
+tasks = ["dep:google-cloud-tasks-v2"]
+translation = ["dep:google-cloud-translation-v3"]
+
+[dependencies]
+laravel = { package = "laravel-rust", version = "=0.2.0", default-features = false }
+# Without their default features, which compile aws-lc for TLS: the clients use the `ring`
+# provider that Laravel installs when the application starts, as its own HTTP client does.
+google-cloud-auth = { version = "1.19", default-features = false }
+google-cloud-gax = "1.15"
+# The rest are already in laravel-rust's dependency tree.
+serde_json = "1"
+tokio = { version = "1", features = ["sync"] }
+
+# The packaged services. Vertex AI has one feature for each of its services, and this crate turns
+# on the one that serves predictions and Gemini.
+google-cloud-aiplatform-v1 = { version = "1.19", default-features = false, features = ["prediction-service"], optional = true }
+google-cloud-bigquery-v2 = { version = "1.1", default-features = false, optional = true }
+google-cloud-kms-v1 = { version = "1.17", default-features = false, optional = true }
+google-cloud-logging-v2 = { version = "1.16", default-features = false, optional = true }
+google-cloud-pubsub = { version = "1.8", default-features = false, optional = true }
+google-cloud-secretmanager-v1 = { version = "2", default-features = false, optional = true }
+google-cloud-storage = { version = "1.22", default-features = false, optional = true }
+google-cloud-tasks-v2 = { version = "1.13", default-features = false, optional = true }
+google-cloud-translation-v3 = { version = "1.15", default-features = false, optional = true }
+
+[dev-dependencies]
+# Already in google-cloud-auth's dependency tree. The tests read the service account's tokens.
+base64 = "0.23"
+# Already in laravel-rust's dependency tree. The tests read the spans and log lines of the calls.
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
+
+# The tests that call the packaged services.
+[[test]]
+name = "services"
+required-features = ["secretmanager", "kms", "tasks", "aiplatform", "bigquery", "logging", "translation", "storage", "pubsub"]
+
+[[test]]
+name = "tracing"
+required-features = ["secretmanager"]
+
+[[test]]
+name = "leaks"
+required-features = ["secretmanager"]
+
+[[test]]
+name = "emulators"
+required-features = ["storage", "pubsub"]

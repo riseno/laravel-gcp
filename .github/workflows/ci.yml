@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    # Tags run the same checks through release.yml.
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # The debug info of every packaged SDK crate, in each test binary, fills the runner's disk.
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo clippy --all-targets --all-features -- -D warnings
+      - run: cargo test
+      - run: cargo test --all-features
+
+  # tests/emulators.rs against Google's Pub/Sub emulator and fake-gcs-server.
+  emulators:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Start the emulators
+        run: |
+          docker run -d --name pubsub -p 8085:8085 gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators \
+            gcloud beta emulators pubsub start --host-port=0.0.0.0:8085 --project=test-project
+          docker run -d --name gcs -p 4443:4443 fsouza/fake-gcs-server -scheme http -port 4443 -public-host localhost:4443
+      - run: cargo test --features storage,pubsub --test emulators --no-run
+      - name: Wait for the emulators
+        run: |
+          for attempt in $(seq 60); do
+            if curl -s -o /dev/null http://localhost:8085 && curl -s -o /dev/null http://localhost:4443/storage/v1/b; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs pubsub
+          docker logs gcs
+          exit 1
+      - name: cargo test --test emulators
+        env:
+          PUBSUB_EMULATOR_HOST: localhost:8085
+          STORAGE_EMULATOR_HOST: localhost:4443
+        # A test that skips says so, and here nothing may skip.
+        run: |
+          set -o pipefail
+          cargo test --features storage,pubsub --test emulators -- --nocapture 2>&1 | tee emulators.log
+          ! grep -q '^skipped:' emulators.log
