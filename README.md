@@ -2,13 +2,13 @@
 
 [Google Cloud client libraries for Rust](https://github.com/googleapis/google-cloud-rust) in [Laravel Rust](https://laravel.com/rust), the Google Cloud counterpart of [laravel-aws](https://github.com/riseno/laravel-aws). This crate packages the Google Cloud services an application calls most, and gives each one a client built from one shared set of credentials, read from the variables Google's own tools read: `laravel_gcp::storage().await?`. The credentials come from a key, a `gcloud` login or the metadata server, as Application Default Credentials find them, and each service can go to its own endpoint or its emulator.
 
-Requires Rust 1.99 or newer and `laravel-rust` 0.2.0. Add it with a feature for each [service](#services) you call:
+Requires Rust 1.99 or newer and `laravel-rust` 0.3.0. Add it with a feature for each [service](#services) you call:
 
 ```toml
-laravel-gcp = { version = "0.1", features = ["storage", "pubsub"] }
+laravel-gcp = { version = "0.2", features = ["storage", "pubsub"] }
 ```
 
-Then register the provider in `src/app.rs`:
+For `laravel-rust` 0.2, use `version = "0.1"`. Then register the provider in `src/app.rs`:
 
 ```rust
 .with_providers(|providers| {
@@ -225,7 +225,7 @@ It has to wrap the layers it filters, as in a subscriber your application instal
 tracing_subscriber::registry().with(google_cloud_info_only).with(layers)
 ```
 
-A call's spans are then `client_request > http_request`, as `tests/tracing.rs` checks. Laravel Rust 0.2.0's own logger can't take the filter yet: `with_logging` adds a layer next to the exporter rather than around it, and the exporter takes every `debug` span. So with Laravel's OpenTelemetry exporter, keep `GOOGLE_CLOUD_RUST_LOGGING` off outside development.
+A call's spans are then `client_request > http_request`, as `tests/tracing.rs` checks. Laravel Rust 0.3.0's own logger can't take the filter yet: `with_logging` adds a layer next to the exporter rather than around it, and the exporter takes every `debug` span. So with Laravel's OpenTelemetry exporter, keep `GOOGLE_CLOUD_RUST_LOGGING` off outside development.
 
 With the spans off, the SDK still sends the current span's trace context, as `traceparent`, on each request, so Google's side of a call can join the application's trace.
 
@@ -282,7 +282,7 @@ The tests reach no Google service. To try the crate against the real thing, you 
 - The project from `gcloud config set project` or from the metadata server. Set `GOOGLE_CLOUD_PROJECT`, which Cloud Run and GKE don't set for you.
 - `GOOGLE_CLOUD_QUOTA_PROJECT` for a key given in `GOOGLE_CLOUD_KEY_FILE` or `GOOGLE_APPLICATION_CREDENTIALS`, a universe other than `googleapis.com`, and scopes other than `cloud-platform`.
 - Spanner, Bigtable and Datastore. Spanner's crate reads `SPANNER_EMULATOR_HOST` itself.
-- A filter for the SDK's `debug` spans in Laravel's own exporter, which Laravel Rust 0.2.0 can't wrap.
+- A filter for the SDK's `debug` spans in Laravel's own exporter, which Laravel Rust 0.3.0 can't wrap.
 
 ## License
 

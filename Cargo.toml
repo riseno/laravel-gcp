@@ -1,6 +1,6 @@
 [package]
 name = "laravel-gcp"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 description = "Google Cloud client libraries for Rust in Laravel Rust, configured from the application's environment."
@@ -32,7 +32,7 @@ tasks = ["dep:google-cloud-tasks-v2"]
 translation = ["dep:google-cloud-translation-v3"]
 
 [dependencies]
-laravel = { package = "laravel-rust", version = "=0.2.0", default-features = false }
+laravel = { package = "laravel-rust", version = "=0.3.0", default-features = false }
 # Without their default features, which compile aws-lc for TLS: the clients use the `ring`
 # provider that Laravel installs when the application starts, as its own HTTP client does.
 google-cloud-auth = { version = "1.19", default-features = false }
