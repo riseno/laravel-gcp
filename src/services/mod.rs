@@ -3,6 +3,8 @@
 //! method of [`Gcp`] and a helper for each of its clients, such as `gcp.storage()` and
 //! `laravel_gcp::storage().await?`.
 
+pub(crate) mod configurable;
+
 use crate::Gcp;
 
 /// The `google-cloud-aiplatform-v1` crate, for Vertex AI's `client`, `model` and the rest.

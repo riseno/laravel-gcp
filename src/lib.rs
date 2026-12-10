@@ -18,20 +18,19 @@
 
 mod command;
 mod config;
-mod configurable;
 mod credentials;
 mod gcp;
 mod provider;
 mod services;
 
 pub use config::GcpConfig;
-pub use configurable::Configurable;
 pub use gcp::{Gcp, client};
 /// The `google-cloud-auth` crate, for the credentials and the [`Signer`](auth::signer::Signer).
 pub use google_cloud_auth as auth;
 /// The `google-cloud-gax` crate, for the errors, retry policies and request options.
 pub use google_cloud_gax as gax;
 pub use provider::GcpServiceProvider;
+pub use services::configurable::Configurable;
 #[allow(
     unused_imports,
     reason = "without a service's feature, there's nothing to export"
