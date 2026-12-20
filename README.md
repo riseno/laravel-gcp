@@ -11,14 +11,14 @@
 ## Requirements
 
 - Rust 1.99 or newer.
-- `laravel-rust` 0.3.0. For `laravel-rust` 0.2, use laravel-gcp 0.1.
+- `laravel-rust` 0.4.0. For `laravel-rust` 0.3, use laravel-gcp 0.2; for 0.2, use 0.1.
 
 ## Install
 
 Turn on a feature for each [service](#services) you call:
 
 ```toml
-laravel-gcp = { version = "0.2", features = ["storage", "pubsub"] }
+laravel-gcp = { version = "0.3", features = ["storage", "pubsub"] }
 ```
 
 Then register the provider in `src/app.rs`:
@@ -278,7 +278,7 @@ It has to wrap the layers it filters, as in a subscriber your application instal
 tracing_subscriber::registry().with(google_cloud_info_only).with(layers)
 ```
 
-Laravel Rust 0.3.0's own logger can't take the filter yet: `with_logging` adds a layer next to the exporter rather than around it, and the exporter takes every `debug` span. So with Laravel's OpenTelemetry exporter, keep `GOOGLE_CLOUD_RUST_LOGGING` off outside development. With the spans off, the SDK still sends the current trace context as `traceparent`, so Google's side of a call joins the application's trace. [docs/api.md](docs/api.md#tracing-and-redaction) has each span's attributes and what's redacted.
+Laravel Rust 0.4.0's own logger can't take the filter yet: `with_logging` adds a layer next to the exporter rather than around it, and the exporter takes every `debug` span. So with Laravel's OpenTelemetry exporter, keep `GOOGLE_CLOUD_RUST_LOGGING` off outside development. With the spans off, the SDK still sends the current trace context as `traceparent`, so Google's side of a call joins the application's trace. [docs/api.md](docs/api.md#tracing-and-redaction) has each span's attributes and what's redacted.
 
 ## Testing
 
@@ -353,7 +353,7 @@ Google's clients send with their own `reqwest` client and `tonic` channel, and n
 - Spanner, Bigtable and Datastore. Spanner's crate reads `SPANNER_EMULATOR_HOST` itself.
 - The project from `gcloud config set project` or from the metadata server. Set `GOOGLE_CLOUD_PROJECT`, which Cloud Run and GKE don't set for you.
 - `GOOGLE_CLOUD_QUOTA_PROJECT` for a key in `GOOGLE_CLOUD_KEY_FILE` or `GOOGLE_APPLICATION_CREDENTIALS`, a universe other than `googleapis.com`, and scopes other than `cloud-platform`.
-- A filter for the SDK's `debug` spans in Laravel's own exporter, which Laravel Rust 0.3.0 can't wrap.
+- A filter for the SDK's `debug` spans in Laravel's own exporter, which Laravel Rust 0.4.0 can't wrap.
 
 ## License
 
