@@ -11,14 +11,14 @@
 ## Requirements
 
 - Rust 1.99 or newer.
-- `laravel-rust` 0.4.0. For `laravel-rust` 0.3, use laravel-gcp 0.2; for 0.2, use 0.1.
+- `laravel-rust` 0.5.0. For `laravel-rust` 0.4, use laravel-gcp 0.3; for 0.3, use 0.2; for 0.2, use 0.1.
 
 ## Install
 
 Turn on a feature for each [service](#services) you call:
 
 ```toml
-laravel-gcp = { version = "0.3", features = ["storage", "pubsub"] }
+laravel-gcp = { version = "0.4", features = ["storage", "pubsub"] }
 ```
 
 Then register the provider in `src/app.rs`:
