@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.1
+
+Released on 2026-12-25.
 
 - Added `gcp.service_account(key)` and `laravel_gcp::service_account(key)`: the clients of a service account key supplied at runtime, such as a customer's, kept once per key under its SHA-256, with the key's project. A key that isn't a service account's JSON key, or can't sign, fails with what to store instead, without quoting it.
 - Added the `Advise` trait: `.advise()` on an SDK call's result puts what to do in front of Google refusing the credentials, such as a deleted key, or an account that lacks a permission.
