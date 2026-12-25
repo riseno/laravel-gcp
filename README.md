@@ -49,6 +49,10 @@ use laravel_gcp::storage::model::Object;
 // Any other google-cloud-* client, built once from the shared credentials
 let speech = laravel_gcp::client(|gcp| gcp.configure("speech", Speech::builder()).build()).await?;
 
+// The same clients for a customer's service account key, kept once per key
+let customer = laravel_gcp::service_account(&tenant.gcp_key).await?;
+let policy = customer.resourcemanager_projects().await?.get_iam_policy().set_resource("projects/acme-prod").send().await.advise()?;
+
 // The project, a token for a call of your own, and a signer for signed URLs
 let project = gcp.project().unwrap_or_default();
 let token = gcp.credentials().access_token().await?.token;
@@ -66,6 +70,7 @@ let app = configure().with_env("GOOGLE_CLOUD_ENDPOINT_SECRETMANAGER", endpoint).
 - [Getting a client](#getting-a-client)
 - [Services](#services)
 - [A client of your own](#a-client-of-your-own)
+- [A customer's service account](#a-customers-service-account)
 - [Local emulators](#local-emulators)
 - [Signed URLs](#signed-urls)
 - [Tracing](#tracing)
@@ -168,18 +173,21 @@ Each feature packages one Google Cloud service and compiles one SDK crate, so tu
 | Feature | Service | Clients | Transport |
 | --- | --- | --- | --- |
 | `aiplatform` | Vertex AI, with Gemini | `aiplatform()`: `PredictionService` | HTTP/JSON, and gRPC for streaming |
+| `asset` | Cloud Asset Inventory | `asset()`: `AssetService`, for searching resources and IAM policies | HTTP/JSON |
 | `bigquery` | BigQuery | `bigquery()`: `JobService`, for queries | HTTP/JSON |
+| `iam` | IAM | `iam()`: `Iam`, for roles, permissions and service accounts | HTTP/JSON |
 | `kms` | Cloud KMS | `kms()`: `KeyManagementService` | HTTP/JSON |
 | `logging` | Cloud Logging | `logging()`: `LoggingServiceV2` | HTTP/JSON, and gRPC for tailing |
 | `pubsub` | Pub/Sub | `pubsub_publisher()`: `BasePublisher`, `pubsub_subscriber()`: `Subscriber` | gRPC |
 | | | `pubsub_topic_admin()`: `TopicAdmin`, `pubsub_subscription_admin()`: `SubscriptionAdmin` | HTTP/JSON |
+| `resourcemanager` | Resource Manager | `resourcemanager_projects()`: `Projects`, `resourcemanager_folders()`: `Folders`, `resourcemanager_organizations()`: `Organizations`, with their IAM policies | HTTP/JSON |
 | `secretmanager` | Secret Manager | `secretmanager()`: `SecretManagerService` | HTTP/JSON |
 | `storage` | Cloud Storage | `storage()`: `Storage`, for objects' data | HTTP/JSON, and gRPC for bidirectional reads |
 | | | `storage_control()`: `StorageControl`, for buckets, listings and metadata | gRPC |
 | `tasks` | Cloud Tasks | `tasks()`: `CloudTasks` | HTTP/JSON |
 | `translation` | Cloud Translation | `translation()`: `TranslationService` | HTTP/JSON |
 
-Vertex AI has a Cargo feature for each of its services, and this crate turns on the one that serves predictions and Gemini. Turn on others in your own dependency on `google-cloud-aiplatform-v1`, and they're in `laravel_gcp::aiplatform` too. [docs/api.md](docs/api.md#features) has each feature's crate and what it compiles.
+The IAM policies that `asset`, `iam` and `resourcemanager` take and return, such as `Binding`, are in `laravel_gcp::iam_policy`, which is `google-cloud-iam-v1`. Vertex AI has a Cargo feature for each of its services, and this crate turns on the one that serves predictions and Gemini. Turn on others in your own dependency on `google-cloud-aiplatform-v1`, and they're in `laravel_gcp::aiplatform` too. [docs/api.md](docs/api.md#features) has each feature's crate and what it compiles.
 
 ## A client of your own
 
@@ -216,6 +224,30 @@ let kms = gcp
 ```
 
 `client` keeps one client of each type, whichever is built first, in the same place as the packaged methods, so `gcp.kms()` would return this client, or this would return `kms()`'s. Build it this way in one function that the application calls instead of `kms()`. For a second client of one type, such as Cloud Storage in a second project, build it from `configure` without `client`, and keep it yourself.
+
+## A customer's service account
+
+To act in a customer's Google Cloud organization with a service account key they gave you, such as one stored for each tenant, ask for that key's clients. They're the same clients as the application's, with the key's credentials and its project:
+
+```rust
+use laravel_gcp::Advise;
+use laravel_gcp::iam_policy::model::Binding;
+
+let customer = laravel_gcp::service_account(&tenant.gcp_key).await?; // the key's JSON
+let projects = customer.resourcemanager_projects().await?;
+
+let project = "projects/acme-prod";
+let mut policy = projects.get_iam_policy().set_resource(project).send().await.advise()?;
+policy.bindings.push(Binding::new().set_role("roles/viewer").set_members(["user:alice@acme.com"]));
+projects.set_iam_policy().set_resource(project).set_policy(policy).send().await.advise()?;
+```
+
+Or start from the injected service, with `gcp.service_account(key)`.
+
+- The same key returns the same clients, from any request or job, and its token is refreshed before it expires. They're kept under the key's SHA-256, never the key, and no `Debug` output holds it. Two keys never share clients, even for one account.
+- `key` is a service account key's JSON, never a path. One that isn't JSON, is of another type, lacks a field or can't sign fails `service_account`, saying what to store instead, without quoting the key.
+- Google checks the key at its first call, so a deleted or disabled key fails there. `.advise()` on a call's result puts what to do in front of the SDK's error: a new key, when Google refuses the credentials, or a role, when the account lacks a permission, which it names when Google does.
+- The key's clients take the application's endpoints, emulators and tracing, so a test sends them to a server of its own, as [Testing](#testing) shows. `tests/service_account.rs` has Google's answers to copy.
 
 ## Local emulators
 

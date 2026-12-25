@@ -4,12 +4,13 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use google_cloud_auth::credentials::{AccessTokenCredentials, anonymous};
 use google_cloud_auth::signer::Signer;
+use serde_json::Value;
 use tokio::sync::OnceCell;
 
 use crate::{Configurable, GcpConfig};
 
 /// The application's Google Cloud clients, which share the project and the credentials read from
-/// [`GcpConfig`].
+/// [`GcpConfig`], or a service account's, from [`service_account`](Self::service_account).
 ///
 /// [`GcpServiceProvider`](crate::GcpServiceProvider) registers it as a singleton, so a handler
 /// or command can take it as `Inject<Gcp>`, and ask it for a client of each packaged service, such
@@ -25,11 +26,13 @@ use crate::{Configurable, GcpConfig};
 /// ```
 #[derive(Debug)]
 pub struct Gcp {
-    config: GcpConfig,
+    pub(crate) config: GcpConfig,
     project: Option<String>,
     credentials: AccessTokenCredentials,
     signer: Option<Signer>,
     clients: Mutex<HashMap<TypeId, Arc<dyn Any + Send + Sync>>>,
+    /// Each service account's clients, under the SHA-256 of its key.
+    pub(crate) service_accounts: Mutex<HashMap<[u8; 32], Arc<Gcp>>>,
 }
 
 impl Gcp {
@@ -41,6 +44,13 @@ impl Gcp {
             .as_deref()
             .map(crate::credentials::read)
             .transpose()?;
+
+        Self::with_key(config, key)
+    }
+
+    /// The clients of `key`, or of Application Default Credentials without one, with the
+    /// configured project or the key's.
+    pub(crate) fn with_key(config: GcpConfig, key: Option<Value>) -> laravel::Result<Self> {
         let project = config.project.clone().or_else(|| {
             let project = key.as_ref()?.get("project_id")?.as_str()?;
             Some(project.to_owned())
@@ -53,6 +63,7 @@ impl Gcp {
             credentials,
             signer,
             clients: Mutex::default(),
+            service_accounts: Mutex::default(),
         })
     }
 

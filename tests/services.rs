@@ -3,13 +3,10 @@
 
 mod common;
 
-use base64::Engine as _;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use laravel::testing::prelude::*;
 use laravel_gcp::aiplatform::model::{Content, Part};
 use laravel_gcp::bigquery::model::QueryRequest;
 use laravel_gcp::logging::model::LogEntry;
-use serde_json::Value;
 
 use common::{ACCOUNT, Received, configure, serve_once};
 
@@ -18,17 +15,8 @@ fn sending_to(variable: &str, url: &str) -> Application {
     configure().with_env(variable, url).create()
 }
 
-/// The claims of the service account's self-signed token in the request's `authorization`.
-fn token_claims(request: &Received) -> Value {
-    let token = request.header("authorization").unwrap();
-    let jwt = token.strip_prefix("Bearer ").unwrap();
-    let claims = jwt.split('.').nth(1).unwrap();
-
-    serde_json::from_slice(&URL_SAFE_NO_PAD.decode(claims).unwrap()).unwrap()
-}
-
 fn assert_signed_by_the_service_account(request: &Received) {
-    let claims = token_claims(request);
+    let claims = request.token_claims();
 
     assert_eq!(claims["iss"], ACCOUNT, "{claims}");
     assert_eq!(

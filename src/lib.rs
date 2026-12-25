@@ -10,6 +10,10 @@
 //! `laravel_gcp::storage::model`. [`client`] and [`Gcp::client`] build a client of any other
 //! `google-cloud-*` crate, which [`Gcp::configure`] sets up. Each client is built once.
 //!
+//! [`service_account`] and [`Gcp::service_account`] give the same clients for a service account
+//! key supplied at runtime, such as a customer's, kept once per key. [`Advise`] says what to do
+//! about Google refusing a key or an account that lacks a permission.
+//!
 //! The clients send their requests with the SDK's own HTTP and gRPC transports, which take no
 //! other: `laravel::http::client::fake()` doesn't answer them. A service's emulator, from
 //! `PUBSUB_EMULATOR_HOST` or `STORAGE_EMULATOR_HOST`, or a server of the test's own on
@@ -21,6 +25,7 @@ mod config;
 mod credentials;
 mod gcp;
 mod provider;
+mod service_account;
 mod services;
 
 pub use config::GcpConfig;
@@ -30,6 +35,7 @@ pub use google_cloud_auth as auth;
 /// The `google-cloud-gax` crate, for the errors, retry policies and request options.
 pub use google_cloud_gax as gax;
 pub use provider::GcpServiceProvider;
+pub use service_account::{Advise, service_account};
 pub use services::configurable::Configurable;
 #[allow(
     unused_imports,

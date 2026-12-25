@@ -8,10 +8,12 @@ use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use laravel::foundation::ApplicationBuilder;
 use laravel::testing::prelude::*;
 use laravel_gcp::GcpServiceProvider;
-use serde_json::json;
+use serde_json::{Value, json};
 use tracing::Subscriber;
 use tracing::span::{Attributes, Id};
 use tracing_subscriber::layer::{Context, Layer};
@@ -87,6 +89,15 @@ impl Received {
             let (key, value) = line.split_once(':')?;
             key.eq_ignore_ascii_case(name).then(|| value.trim())
         })
+    }
+
+    /// The claims of the service account's self-signed token in the request's `authorization`.
+    pub fn token_claims(&self) -> Value {
+        let token = self.header("authorization").unwrap();
+        let jwt = token.strip_prefix("Bearer ").unwrap();
+        let claims = jwt.split('.').nth(1).unwrap();
+
+        serde_json::from_slice(&URL_SAFE_NO_PAD.decode(claims).unwrap()).unwrap()
     }
 }
 
